@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SME Locker Finder</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: white;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+        }
+        h2 {
+            margin-top: 0;
+            color: #111827;
+            font-size: 24px;
+        }
+        p.subtitle {
+            color: #6b7280;
+            margin-bottom: 25px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input {
+            flex: 1;
+            padding: 14px;
+            font-size: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            border-color: #2563eb;
+        }
+        button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        .result-box {
+            margin-top: 20px;
+            border-radius: 8px;
+            text-align: left;
+        }
+        .found {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .found h3 {
+            margin: 0 0 12px 0;
+            color: #166534;
+            font-size: 18px;
+        }
+        .data-item {
+            margin: 6px 0;
+            font-size: 15px;
+        }
+        .data-item strong {
+            color: #374151;
+        }
+        .not-found {
+            background-color: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>SME Locker Finder</h2>
+    <p class="subtitle">Enter your locker number below to find where it's located.</p>
+    
+    <div class="input-group">
+        <input type="number" id="lockerInput" placeholder="e.g., 3015" onkeydown="if(event.key === 'Enter') findLocker()">
+        <button onclick="findLocker()">Search</button>
+    </div>
+    
+    <div id="resultDisplay" class="result-box"></div>
+</div>
+
+<script>
+    // Complete database compiled directly from your sheet
+    const lockerDatabase = {
+        "3001":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3002":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3003":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3004":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3005":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3006":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3007":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3008":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3009":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3010":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3011":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3012":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3013":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3014":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3015":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3016":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3017":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3018":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3019":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3020":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"West side of the hallway"},
+        "3021":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3022":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3023":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3024":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3025":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3026":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3027":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3028":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3029":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3030":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3031":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3032":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3033":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3034":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3035":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3036":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3037":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3038":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3039":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3040":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3041":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3042":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3043":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3044":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3045":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3046":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3047":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3048":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3049":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3050":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3051":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3052":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3053":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3054":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3055":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3056":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3057":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3058":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3059":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3060":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3061":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3062":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3063":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3064":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3065":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3066":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3067":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        "3068":{"b":"Science Hallway","f":"3rd Floor","z":"North Wing","d":"East side of the hallway"},
+        // 3069-3072 omitted since they are listed as non-existent in the file
+        "3073":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3074":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3075":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3076":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3077":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3078":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3079":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3080":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3081":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3082":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3083":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3084":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3085":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3086":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3087":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3088":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3089":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3090":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3091":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3092":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3093":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3094":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3095":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3096":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3097":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3098":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3099":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3100":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3101":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3102":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3103":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3104":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3105":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3106":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3107":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3108":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3109":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3110":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3111":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3112":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3113":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3114":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3115":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3116":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3117":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3118":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3119":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3120":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3121":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3122":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3123":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3124":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3125":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3126":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3127":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3128":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3129":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3130":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3131":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3132":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3133":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3134":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3135":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3136":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3137":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3138":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3139":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3140":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3141":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3142":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3143":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3144":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3145":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3146":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3147":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3148":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3149":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3150":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3151":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3152":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3153":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3154":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3155":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3156":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3157":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3158":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3159":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3160":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3161":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3162":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3163":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3164":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3165":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3166":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3167":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3168":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3169":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3170":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3171":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3172":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3173":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3174":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3175":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3176":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3177":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3178":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3179":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3180":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3181":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3182":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3183":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3184":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"East side of the hallway"},
+        "3185":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3186":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3187":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3188":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3189":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3190":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3191":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3192":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3193":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3194":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3195":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3196":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3197":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3198":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3199":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3200":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3201":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3202":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3203":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3204":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3205":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3206":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3207":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3208":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3209":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3210":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3211":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3212":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3213":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West Side of the hallway"},
+        "3214":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3215":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3216":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3217":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3218":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3219":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3220":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3221":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3222":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3223":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3224":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3225":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3226":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3227":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3228":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3229":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3230":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Top of the South Ramp"},
+        "3231":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3232":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3233":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3234":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3235":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3236":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3237":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3238":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3239":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3240":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3241":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3242":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3243":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3244":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3245":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3246":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3247":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3248":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3249":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3250":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3251":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3252":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3253":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3254":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3255":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3256":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3257":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3258":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3259":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3260":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3261":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3262":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3263":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3264":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3265":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3266":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3267":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3268":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3269":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3270":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3271":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3272":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3273":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3274":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3275":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3276":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3277":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3278":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3279":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3280":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3281":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3282":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3283":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3284":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3285":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3286":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3287":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3288":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3289":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3290":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3291":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3292":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3293":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3294":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3295":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3296":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3297":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3298":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3299":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"Side hallway near Main Stairs"},
+        "3300":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3301":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3302":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3303":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3304":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3305":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3306":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3307":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3308":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3309":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3310":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3311":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3312":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"},
+        "3313":{"b":"Social Studies Hallway","f":"3rd Floor","z":"South Wing","d":"West side of the hallway"}
+    };
+
+    function findLocker() {
+        const input = document.getElementById("lockerInput").value.trim();
+        const display = document.getElementById("resultDisplay");
+        
+        if (!input) {
+            display.innerHTML = "<div class='not-found'>Please type in a locker number first.</div>";
+            return;
+        }
+
+        const data = lockerDatabase[input];
+
+        if (data) {
+            display.innerHTML = `
+                <div class="found">
+                    <h3>Locker ${input} Location</h3>
+                    <div class="data-item"><strong>Floor:</strong> ${data.f}</div>
+                    <div class="data-item"><strong>Building/Area:</strong> ${data.b}</div>
+                    <div class="data-item"><strong>Zone:</strong> ${data.z}</div>
+                    <div class="data-item"><strong>Directions:</strong> ${data.d}</div>
+                </div>
+            `;
+        } else {
+            display.innerHTML = `<div class='not-found'>Locker ${input} wasn't found. Double check the number and try again!</div>`;
+        }
+    }
+</script>
+
+</body>
+</html>
